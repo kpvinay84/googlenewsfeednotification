@@ -1,5 +1,6 @@
 import "dotenv/config"; // 👈 MUST BE ON LINE 1 (For ES Modules)
 // Import DOMParser for Node.js (will be installed via npm)
+// npm install --save-dev github-actionlint
 import { DOMParser } from "xmldom";
 
 (async () => {
@@ -202,6 +203,8 @@ import { DOMParser } from "xmldom";
     const payloadSize = Buffer.byteLength(body, "utf8");
     console.log(`Current body size: ${payloadSize} bytes`);
     console.log(body);
+    const runUrl = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`;
+    console.log(runUrl);
     let ntfyHeaders = {
       Title: title,
       "Content-Type": "text/plain",

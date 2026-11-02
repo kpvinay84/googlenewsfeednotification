@@ -1,5 +1,5 @@
 We will use GitHub Environments with a Wait Timer. 
-When a job uses an environment with a wait timer, GitHub completely spins down the runner, pauses the workflow inside their cloud infrastructure for 10 minutes (which is completely free), and then boots up a brand-new runner only when the 10 minutes are up.
+When a job uses an environment with a wait timer, GitHub completely spins down the runner, pauses the workflow inside their cloud infrastructure for 60 minutes (which is completely free), and then boots up a brand-new runner only when the 60 minutes are up.
 
 
 Create the Environment in GitHub Settings
@@ -75,7 +75,7 @@ jobs:
     needs: first_attempt
     if: ${{ failure() && needs.first_attempt.outputs.exit_code == '53' }}
     runs-on: ubuntu-latest
-    environment: retry-delay # 👈 This causes GitHub to pause for 10 mins for free
+    environment: retry-delay # 👈 This causes GitHub to pause for 60 mins for free
     steps:
       - name: Pull latest code
         uses: actions/checkout@v5
@@ -90,9 +90,22 @@ jobs:
         run: npm install
 
       - name: Run script retry
+	id: retry
+        # continue-on-error: true if you want to display success is true
         env:          
           NTFY_URL: ${{ secrets.NTFY_URL }}
           RUN_TRIGGER: ${{ github.event_name }}
           SCHEDULE_CRON: ${{ github.event.schedule }}
           DISPATCH_ACTION: ${{ github.event.action }}
         run: npm start
+
+      - name: Report URL failure
+        if: steps.retry.outcome == 'failure'
+        run: echo "the url is down"
+
+
+
+
+
+
+
