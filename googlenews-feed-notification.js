@@ -27,7 +27,7 @@ import { DOMParser } from "xmldom";
   let totalSentCount = 0;
   console.log(triggerType);
   // Loop through each channel feed URL
-  let errorFree = true,exitCode = 0;
+  let errorFree = true,exitCode = 0,errorType = 'UNKNOWN';
   for (const feed of NEWS_FEEDS) {
     try {
       
@@ -170,9 +170,19 @@ import { DOMParser } from "xmldom";
       console.error(`❌ Failed to process feed ${feed.feedname}:`, error.stack);
       exitCode = 1;
       if (error.message && error.message.includes('503')) {
-        console.error(`::error::Server is temporarily down (503). Triggering GitHub retry...`);
+        console.error(`::error::Server is temporarily down (503). Triggering GitHub retry WIP...`);
         exitCode = 53;
+        errorType = '503';
+      }else  if (error.message && error.message.includes('429')) {
+        console.error(`::error::Server is making too many requests (429). Triggering GitHub retry WIP...`);
+        exitCode = 49;
+        errorType = '429';
       }
+
+      if (process.env.GITHUB_OUTPUT) {
+        fs.appendFileSync(process.env.GITHUB_OUTPUT, `error_type=${errorType}\n`);
+      }
+
       errorFree = false;
     }
     if(!errorFree){
@@ -201,6 +211,7 @@ import { DOMParser } from "xmldom";
 
   async function sendNTFY(title, mediaThumbnail, body) {
     const payloadSize = Buffer.byteLength(body, "utf8");
+    //const payloadSizeJS = new TextEncoder().encode(body).length OR new Blob([body]).size;; 
     console.log(`Current body size: ${payloadSize} bytes`);
     console.log(body);
     const runUrl = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`;
@@ -223,8 +234,10 @@ import { DOMParser } from "xmldom";
         if (mediaThumbnail) {
             ntfyHeaders.append("Attach", mediaThumbnail);
         }
-
+  
         const rawBodyBytes = new TextEncoder().encode(body);*/
+
+      const payloadBlob = new Blob([body], { type: 'text/plain; charset=utf-8' });
 
       const ntfyRes = await fetch(NTFY_URL, {
         method: "POST",
