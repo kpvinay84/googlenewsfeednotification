@@ -24,6 +24,61 @@ import { DOMParser } from "xmldom";
     }
   ];
 
+
+  // Helper function to pause execution
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  // Status codes that will not succeed on a retry
+  const NON_RETRYABLE_STATUSES = [400, 401, 403, 404, 410, 422];
+
+  const timeoutMs = 30000 // 30-second timeout per attempt
+
+  // Helper function to fetch with retries (1 initial try + 2 retries)
+  async function fetchWithRetry(url, feedName, maxRetries = 3, delayMs = 40000) {
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        const response = await fetch(url, {
+          signal: AbortSignal.timeout(timeoutMs),
+        });
+
+
+        if (!response.ok) {
+          /*
+          const error = new Error(`HTTP Error: ${response.status}`);
+          // Flag permanent 4xx errors so the catch block skips retrying
+          if (NON_RETRYABLE_STATUSES.includes(response.status)) {
+            error.noRetry = true;
+          }
+          throw error;
+          */
+          throw new Error(`HTTP Error: ${response.status}`);
+        }
+
+        return  {response, attempt};
+
+      } catch (error) {
+
+        // Make timeout errors easier to read in your logs
+        if (error.name === 'TimeoutError') {
+          error.message = `Request timed out after ${timeoutMs / 1000}s`;
+        }
+
+
+        if (/* error.noRetry || */ attempt === maxRetries) {
+          // Out of retries; pass the error up to your main catch block
+          throw error;
+        }
+        console.warn(
+          `⚠️ Attempt ${attempt} failed for ${feedName} (${error.message}). Retrying in ${delayMs / 1000}s...`
+        );
+        await sleep(delayMs);
+      }
+    }
+  }
+
+
+
+
   let totalSentCount = 0;
   console.log(triggerType);
   // Loop through each channel feed URL
@@ -31,8 +86,11 @@ import { DOMParser } from "xmldom";
   for (const feed of NEWS_FEEDS) {
     try {
       
-      const response = await fetch(feed.url);
-      if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
+      /*const response = await fetch(feed.url);
+      if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);*/
+
+      const { response, attempt } = await fetchWithRetry(feed.url, feed.feedname, 3, 40000);
+
 
       const rawText = await response.text();
       console.log("✅ Feed retrieved! Parsing item blocks...");
@@ -63,7 +121,7 @@ import { DOMParser } from "xmldom";
         let entriesLength = entries.length; // 
 
         let contentList = [],
-          contentBatch = "|||||||||||||||||||||||||||||||||||||||||||||||||||"; // 5 feeds in one ntfy post
+          contentBatch = `|||||||||||||| Attempt ${attempt} ||||||||||||||||||`; // 5 feeds in one ntfy post
         let feedIndex = 0;
         for (const entry of entries) {
           // 1. link href
