@@ -8,6 +8,9 @@ on:
   repository_dispatch:
     types: [trigger-cron-job-org]
 
+permissions:
+  contents: write  # 👈 Required so the release action can create/update the 'latest-logs' tag
+
 jobs:
   run-script:
     runs-on: ubuntu-latest
@@ -39,10 +42,28 @@ jobs:
           SCHEDULE_CRON: ${{ github.event.schedule }}   # 👈 Passes the cron string to Node.js i.e. 57 13 * * *
           DISPATCH_ACTION: ${{ github.event.action }} # 👈 Captures the action/type name ("Trigger GitHub Google News Notification Workflow") during a repository dispatch
        
-          #run: node YT-Feed-JS-Console-code.js   
-        run: npm start  # By changing it to run: npm start, GitHub Actions will look inside your package.json, find the "start" script, and execute whatever command is written there
+          #run: node YT-Feed-JS-Console-code.js
+        # 👇 'set -o pipefail' ensures GitHub still catches a failure from 'npm start' when piped to 'tee'
+        run: |
+          set -o pipefail
+          npm start 2>&1 | tee output.log
+        # run: npm start  # By changing it to run: npm start, GitHub Actions will look inside your package.json, find the "start" script, and execute whatever command is written there
          
+      - name: Extract Feed Log block
+        if: always()  # 👈 Uploads output.log even if 'npm start' fails
+        run: |
+          sed -n '/Feed Log Start/,/Feed Log End/p' full_output.log > output.log
+          if [ ! -s output.log ]; then
+            echo "No content found between 'Feed Log Start' and 'Feed Log End'." > output.log
+          fi
 
+      - name: Upload Feed Log to Release File
+        if: always()
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: latest-logs
+          files: output.log
+          fail_on_unmatched_files: true
 
          # --- DEAD LETTER FALLBACK STEP ---
       - name: Send Critical Alert on Failure

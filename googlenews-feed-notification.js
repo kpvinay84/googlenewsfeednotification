@@ -156,8 +156,9 @@ import { DOMParser } from "xmldom";
           const source = entry.source;
 
           const bodyTextFull = `📅 ${notifIndex}. Uploaded: ${new Date(published).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })}\n\n📝 Title:\n${title}\n\n📖 Source:\u00A0\ ${source}\n\n 🔗 Click here:\n${linkHref}\n\n `;
+          console.log("Feed Log Start");
           console.log(bodyTextFull)
-
+          console.log("Feed Log End");
           //const shortLink = await shortenUrl(linkHref);
           let bodyText = "";
           if (/^[A-Za-z0-9\s\p{P}\p{S}]*$/u.test(title)) {   /* only English titles as encodeURIComponent will give large characters */
