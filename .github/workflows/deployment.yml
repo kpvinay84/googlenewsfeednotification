@@ -33,7 +33,7 @@ jobs:
       # - name: Verify Code Syntax
       #   run: npm run check
 
-      - name: Run script #(Retry ONLY on 503 errors)
+      - name: Send Notifications Step #(Retry ONLY on 503 errors)
         id: retry_script # 👈 Added an ID so we can track this specific step's status
         # uses: nick-fields/retry@v3
         env:          
@@ -46,15 +46,18 @@ jobs:
         # 👇 'set -o pipefail' ensures GitHub still catches a failure from 'npm start' when piped to 'tee'
         run: |
           set -o pipefail
-          npm start 2>&1 | tee output.log
+          npm start 2>&1 | tee feed_log-output.log
         # run: npm start  # By changing it to run: npm start, GitHub Actions will look inside your package.json, find the "start" script, and execute whatever command is written there
          
-      - name: Extract Feed Log block
+      - name: Extract Feed From Log Step
         if: always()  # 👈 Uploads output.log even if 'npm start' fails
         run: |
-          sed -n '/Feed Log Start/,/Feed Log End/p' full_output.log > output.log
+          if [ -f feed_log-output.log ]; then
+            sed -n '/Feed Log Start/,/Feed Log End/p' feed_log-output.log > output.log
           if [ ! -s output.log ]; then
             echo "No content found between 'Feed Log Start' and 'Feed Log End'." > output.log
+          else
+            echo "feed_log-output.log file was not generated." > output.log
           fi
 
       - name: Upload Feed Log to Release File
