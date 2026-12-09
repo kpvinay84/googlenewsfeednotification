@@ -3,3 +3,6 @@ node_modules/
 google-news-rss-feed-chrome-console.txt
 stackBlitz-GoogleNews-Feed-mock-code.txt
 nodemon.json
+output.log
+feed_log.log
+feed_log_prev.log

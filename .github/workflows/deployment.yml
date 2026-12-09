@@ -45,29 +45,24 @@ jobs:
           #run: node YT-Feed-JS-Console-code.js
         # 👇 'set -o pipefail' ensures GitHub still catches a failure from 'npm start' when piped to 'tee'
         run: |
-          set -o pipefail
-          npm start 2>&1 | tee feed_log-output.log
+          set -o pipefail          
+          npm start 2>&1 | sed -n '/Feed Log Start/,/Feed Log End/{ /Feed Log Start/d; /Feed Log End/d; p; }' | tee feed_log.log
         # run: npm start  # By changing it to run: npm start, GitHub Actions will look inside your package.json, find the "start" script, and execute whatever command is written there
          
-      - name: Extract Feed From Log Step
-        if: always()  # 👈 Uploads output.log even if 'npm start' fails
+      - name: Copy to previous feed log
         run: |
-          if [ -f feed_log-output.log ]; then
-            sed -n '/Feed Log Start/,/Feed Log End/p' feed_log-output.log > output.log
-
-            if [ ! -s output.log ]; then
-              echo "No content found between 'Feed Log Start' and 'Feed Log End'." > output.log
-            fi
-          else
-            echo "feed_log-output.log file was not generated." > output.log
+          if ! gh release download latest-logs --pattern feed_log.log --output feed_log_prev.log --clobber \
+          2>/dev/null; then echo "No previous log available." > feed_log_prev.log
           fi
 
-      - name: Upload Feed Log to Release File
-        if: always()
+
+      - name: Upload Feed Log to Release File        
         uses: softprops/action-gh-release@v3
         with:
           tag_name: latest-logs
-          files: output.log
+          files: |
+            feed_log.log
+            feed_log_prev.log
           fail_on_unmatched_files: true
 
          # --- DEAD LETTER FALLBACK STEP ---
