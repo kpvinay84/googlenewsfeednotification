@@ -50,9 +50,12 @@ jobs:
         # run: npm start  # By changing it to run: npm start, GitHub Actions will look inside your package.json, find the "start" script, and execute whatever command is written there
          
       - name: Copy to previous feed log
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN}}
         run: |
           if ! gh release download latest-logs --pattern feed_log.log --output feed_log_prev.log --clobber \
-          2>/dev/null; then echo "No previous log available." > feed_log_prev.log
+          # 2>/dev/null; 
+          then echo "No previous log available." > feed_log_prev.log
           fi
 
 
