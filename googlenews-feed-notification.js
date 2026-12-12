@@ -3,7 +3,7 @@ import "dotenv/config"; // 👈 MUST BE ON LINE 1 (For ES Modules)
 // npm install --save-dev github-actionlint
 import { DOMParser } from "xmldom";
 import fs from 'node:fs';
-
+import { gotScraping } from 'got-scraping';
 
 (async () => {
   const triggerType = process.env.RUN_TRIGGER;
@@ -23,6 +23,11 @@ import fs from 'node:fs';
       feedname: "The Ken news",
       feedtitle: "THE KEN",
       url: "https://the-ken.com/feed/",
+      headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+          'Accept': 'application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8',
+          'Accept-Language': 'en-US,en;q=0.9',
+        }
     }
   ];
 
@@ -36,14 +41,44 @@ import fs from 'node:fs';
   const timeoutMs = 30000 // 30-second timeout per attempt
 
   // Helper function to fetch with retries (1 initial try + 2 retries)
-  async function fetchWithRetry(url, feedName, maxRetries = 3, delayMs = 40000) {
+  async function fetchWithRetry(url, feedName, maxRetries = 3, delayMs = 40000,headers = {}) {
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       try {
+
+        
         const response = await fetch(url, {
           signal: AbortSignal.timeout(timeoutMs),
+          headers:headers
+        });
+        
+
+
+        /*
+        const response = await gotScraping({
+          url: url,
+          timeout: { request: timeoutMs },
+          throwHttpErrors: false, // Prevents gotScraping from throwing before your check runs
         });
 
+        const isOk = response.statusCode >= 200 && response.statusCode < 300;
 
+        if (!isOk) {
+          console.log(`HTTP Error: ${response.statusCode}`);
+          const error = new Error(`HTTP Error: ${response.statusCode}`);
+          
+          if (NON_RETRYABLE_STATUSES.includes(response.statusCode)) {
+            error.noRetry = true;
+          }
+          throw error;
+        }
+
+        // Add a fetch-compatible .text() method so callers don't need to change
+        response.text = async () => response.body;
+
+        */
+       
+
+            
         if (!response.ok) {
           console.log(`HTTP Error: ${response.status}`);
           const error = new Error(`HTTP Error: ${response.status}`);
@@ -55,6 +90,10 @@ import fs from 'node:fs';
           
           throw new Error(`HTTP Error: ${response.status}`);
         }
+
+        
+
+
 
         return  {response, attempt};
 
@@ -92,7 +131,7 @@ import fs from 'node:fs';
       /*const response = await fetch(feed.url);
       if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);*/
 
-      const { response, attempt } = await fetchWithRetry(feed.url, feed.feedname, 3, 40000);
+      const { response, attempt } = await fetchWithRetry(feed.url, feed.feedname, 3, 40000,feed.headers);
 
 
       const rawText = await response.text();
