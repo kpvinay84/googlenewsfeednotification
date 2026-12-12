@@ -46,8 +46,16 @@ jobs:
         # 👇 'set -o pipefail' ensures GitHub still catches a failure from 'npm start' when piped to 'tee'
         run: |
           set -o pipefail          
-          npm start 2>&1 | tee run_logs.log
+          npm start 2>&1 | tee run_logs.log && EXIT_CODE=0 || EXIT_CODE=$?
           sed -n '/Feed Log Start/,/Feed Log End/{ /Feed Log Start/d; /Feed Log End/d; p; }' run_logs.log > feed_log.log
+
+          # Treat exit code 99 as a valid success (0)
+          if [ "$EXIT_CODE" -eq 99 ]; then
+            echo "Detected valid exit code 99. Continuing workflow..."
+            EXIT_CODE=0
+          fi
+          exit $EXIT_CODE
+
         # run: npm start  # By changing it to run: npm start, GitHub Actions will look inside your package.json, find the "start" script, and execute whatever command is written there
          
       - name: Copy to previous feed log

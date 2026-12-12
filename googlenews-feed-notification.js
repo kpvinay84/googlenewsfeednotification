@@ -43,14 +43,14 @@ import { DOMParser } from "xmldom";
 
 
         if (!response.ok) {
-          /*
+          console.log(`HTTP Error: ${response.status}`);
           const error = new Error(`HTTP Error: ${response.status}`);
           // Flag permanent 4xx errors so the catch block skips retrying
           if (NON_RETRYABLE_STATUSES.includes(response.status)) {
             error.noRetry = true;
           }
           throw error;
-          */
+          
           throw new Error(`HTTP Error: ${response.status}`);
         }
 
@@ -58,17 +58,18 @@ import { DOMParser } from "xmldom";
 
       } catch (error) {
 
+        console.error(`catch Error:`, error);
         // Make timeout errors easier to read in your logs
         if (error.name === 'TimeoutError') {
           error.message = `Request timed out after ${timeoutMs / 1000}s`;
         }
 
-
-        if (/* error.noRetry || */ attempt === maxRetries) {
+        
+        if ( error.noRetry ||  attempt === maxRetries) {
           // Out of retries; pass the error up to your main catch block
           throw error;
         }
-        console.warn(
+        console.log(
           `⚠️ Attempt ${attempt} failed for ${feedName} (${error.message}). Retrying in ${delayMs / 1000}s...`
         );
         await sleep(delayMs);
@@ -229,13 +230,21 @@ import { DOMParser } from "xmldom";
       console.error(`❌ Failed to process feed ${feed.feedname}:`, error.stack);
       exitCode = 1;
       if (error.message && error.message.includes('503')) {
-        console.error(`::error::Server is temporarily down (503). Triggering GitHub retry WIP...`);
+        console.error(`::error::Server is temporarily down (503)...`);
         exitCode = 53;
         errorType = '503';
       }else  if (error.message && error.message.includes('429')) {
-        console.error(`::error::Server is making too many requests (429). Triggering GitHub retry WIP...`);
+        console.error(`::error::Server is making too many requests (429)...`);
         exitCode = 49;
         errorType = '429';
+      }
+      else  if (error.message && error.message.includes('403')) {
+        console.error(`::error::Server is throwing 403 (Forbidden)...`);
+        exitCode = 43;
+        errorType = '403';
+        if(feed.feedname == "The Ken news"){
+           exitCode = 99;
+        }
       }
 
       if (process.env.GITHUB_OUTPUT) {
