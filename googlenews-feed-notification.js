@@ -2,6 +2,8 @@ import "dotenv/config"; // 👈 MUST BE ON LINE 1 (For ES Modules)
 // Import DOMParser for Node.js (will be installed via npm)
 // npm install --save-dev github-actionlint
 import { DOMParser } from "xmldom";
+import fs from 'node:fs';
+
 
 (async () => {
   const triggerType = process.env.RUN_TRIGGER;
