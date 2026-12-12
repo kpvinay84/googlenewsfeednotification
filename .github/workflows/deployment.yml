@@ -33,7 +33,7 @@ jobs:
       # - name: Verify Code Syntax
       #   run: npm run check
 
-      - name: Send Notifications Step #(Retry ONLY on 503 errors)
+      - name: Send Notifications and Capture Logs #(Retry ONLY on 503 errors)
         id: retry_script # 👈 Added an ID so we can track this specific step's status
         # uses: nick-fields/retry@v3
         env:          
@@ -46,12 +46,13 @@ jobs:
         # 👇 'set -o pipefail' ensures GitHub still catches a failure from 'npm start' when piped to 'tee'
         run: |
           set -o pipefail          
-          npm start 2>&1 | sed -n '/Feed Log Start/,/Feed Log End/{ /Feed Log Start/d; /Feed Log End/d; p; }' | tee feed_log.log
+          npm start 2>&1 | tee run_logs.log
+          sed -n '/Feed Log Start/,/Feed Log End/{ /Feed Log Start/d; /Feed Log End/d; p; }' run_logs.log > feed_log.log
         # run: npm start  # By changing it to run: npm start, GitHub Actions will look inside your package.json, find the "start" script, and execute whatever command is written there
          
       - name: Copy to previous feed log
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN}}
+          GH_TOKEN: ${{secrets.GITHUB_TOKEN}}
         run: |
           if ! gh release download latest-logs --pattern feed_log.log --output feed_log_prev.log --clobber \
           # 2>/dev/null; 
@@ -84,3 +85,5 @@ jobs:
                -H "Tags: warning,down" \
                -d "The Google News Feed Notification workflow has failed. The error code is ${ERROR_TYPE}." \
                $NTFY_URL
+
+#   gh workflow run deployment.yml
