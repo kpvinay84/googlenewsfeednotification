@@ -45,15 +45,15 @@ import { gotScraping } from 'got-scraping';
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       try {
 
-        
+        /*
         const response = await fetch(url, {
           signal: AbortSignal.timeout(timeoutMs),
           headers:headers
         });
+        */
+
+
         
-
-
-        /*
         const response = await gotScraping({
           url: url,
           timeout: { request: timeoutMs },
@@ -75,10 +75,10 @@ import { gotScraping } from 'got-scraping';
         // Add a fetch-compatible .text() method so callers don't need to change
         response.text = async () => response.body;
 
-        */
+        
        
 
-            
+        /*    
         if (!response.ok) {
           console.log(`HTTP Error: ${response.status}`);
           const error = new Error(`HTTP Error: ${response.status}`);
@@ -90,7 +90,7 @@ import { gotScraping } from 'got-scraping';
           
           throw new Error(`HTTP Error: ${response.status}`);
         }
-
+        */
         
 
 
@@ -319,6 +319,9 @@ import { gotScraping } from 'got-scraping';
   }
 
   async function sendNTFY(title, mediaThumbnail, body) {
+    console.log("Inside sendNTFY");
+    return false;
+
     const payloadSize = Buffer.byteLength(body, "utf8");
     //const payloadSizeJS = new TextEncoder().encode(body).length OR new Blob([body]).size;; 
     console.log(`Current body size: ${payloadSize} bytes`);
