@@ -320,7 +320,7 @@ import { gotScraping } from 'got-scraping';
 
   async function sendNTFY(title, mediaThumbnail, body) {
     console.log("Inside sendNTFY");
-    return false;
+   
 
     const payloadSize = Buffer.byteLength(body, "utf8");
     //const payloadSizeJS = new TextEncoder().encode(body).length OR new Blob([body]).size;; 
